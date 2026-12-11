@@ -18,9 +18,6 @@
   .wrap{max-width:1100px;margin:0 auto;padding:16px 20px 60px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:18px;}
   h2{font-size:15px;margin:0 0 12px;color:var(--blue);border-left:4px solid var(--green);padding-left:8px}
-  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-  .tab{padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;cursor:pointer;font-size:13px}
-  .tab.on{background:var(--blue);color:#fff;border-color:var(--blue)}
   table{width:100%;border-collapse:collapse;font-size:13px}
   th,td{padding:7px 8px;text-align:left;border-bottom:1px solid var(--line)}
   th{color:var(--sub);font-weight:600;font-size:12px}
@@ -69,14 +66,10 @@
 </header>
 <div class="wrap">
 
+  <!-- ★2026-12-11 騰落ランキング（上昇・下落のタブ）は出さない＝行動につながらないと判定（2026-11-01）。
+       movers.json の short / yoy は生成だけ残してある（画面の作り替えは別の段）。低CTRの機会だけ残す。 -->
   <div class="card">
-    <h2>騰落ランキング</h2>
-    <div class="tabs" id="tabs">
-      <div class="tab on" data-k="short_r">▲ 上昇（短期）</div>
-      <div class="tab" data-k="short_f">▼ 下落（短期）</div>
-      <div class="tab" data-k="yoy_r">▲ 上昇（前年同月比）</div>
-      <div class="tab" data-k="opp">🎯 低CTRの機会</div>
-    </div>
+    <h2>低CTRの機会（順位は良いのにクリックされていない語）</h2>
     <div id="moverNote" class="muted" style="margin-bottom:8px"></div>
     <div id="moverTable"></div>
   </div>
@@ -149,36 +142,22 @@ async function load(){
     console.warn('local_series.json / local_rank.json 読込失敗（徳島実測カードは非表示のまま）', e);
   }
   document.getElementById('meta').textContent =
-    `データ範囲 ${SERIES.months[0]}〜${SERIES.months[SERIES.months.length-1]}（${SERIES.months.length}か月）／収録クエリ ${SERIES.query_count}／更新 ${SERIES.generated}`;
-  renderMovers('short_r');
+    `データ範囲 ${SERIES.months[0]}〜${SERIES.months[SERIES.months.length-1]}（${SERIES.months.length}か月）／基準の月 ${baseMonth()}${partialNote()}／収録クエリ ${SERIES.query_count}／更新 ${SERIES.generated}`;
+  renderOpportunities();
   renderList('');
 }
 
-/* ===== 騰落テーブル ===== */
-function moverRows(k){
-  if(k==='opp') return {note:'順位は上位（10位以内）なのに、表示回数の割にクリックされていない＝タイトル/説明文の改善余地が大きいクエリ', rows:MOVERS.opportunities, type:'opp'};
-  if(k==='short_r') return {note:MOVERS.short.label+'：平均掲載順位が上がったクエリ（表示回数30以上に限定）', rows:MOVERS.short.risers, type:'mv'};
-  if(k==='short_f') return {note:MOVERS.short.label+'：平均掲載順位が下がったクエリ（表示回数30以上に限定）', rows:MOVERS.short.fallers, type:'mv'};
-  if(k==='yoy_r') return MOVERS.yoy ? {note:MOVERS.yoy.label+'：前年同月から上がったクエリ', rows:MOVERS.yoy.risers, type:'mv'} : {note:'前年同月のデータがまだありません（積み上げ中）', rows:[], type:'mv'};
-}
-function renderMovers(k){
-  document.querySelectorAll('#tabs .tab').forEach(t=>t.classList.toggle('on',t.dataset.k===k));
-  const {note,rows,type}=moverRows(k);
-  document.getElementById('moverNote').textContent=note;
-  let h='<table><thead><tr>';
-  if(type==='opp'){
-    h+='<th>クエリ</th><th>院</th><th class="num">順位</th><th class="num">表示</th><th class="num">クリック</th><th class="num">CTR%</th></tr></thead><tbody>';
-    rows.forEach(r=>{h+=`<tr><td>${esc(r.query)}</td><td><span class="pill">${esc(r.clinic||'-')}</span></td><td class="num">${fmt(r.pos)}</td><td class="num">${r.imp}</td><td class="num">${r.clk}</td><td class="num">${fmt(r.ctr)}</td></tr>`;});
-  }else{
-    h+='<th>クエリ</th><th>院</th><th class="num">前→今 順位</th><th class="num">騰落</th><th class="num">表示</th><th class="num">CTR%</th></tr></thead><tbody>';
-    rows.forEach(r=>{const cls=r.delta>0?'up':'down';const sign=r.delta>0?'▲+':'▼';
-      h+=`<tr><td>${esc(r.query)}</td><td><span class="pill">${esc(r.clinic||'-')}</span></td><td class="num">${fmt(r.ref_pos)} → ${fmt(r.now_pos)}</td><td class="num ${cls}">${sign}${Math.abs(r.delta)}</td><td class="num">${r.now_imp}</td><td class="num">${fmt(r.now_ctr)}</td></tr>`;});
-  }
+/* ===== 低CTRの機会（movers.json の opportunities だけを読む）===== */
+function renderOpportunities(){
+  const rows = MOVERS.opportunities || [];
+  document.getElementById('moverNote').textContent =
+    '順位は上位（10位以内）なのに、表示回数の割にクリックされていない＝タイトル/説明文の改善余地が大きいクエリ（基準の月 '+(MOVERS.latest||'')+'）';
+  let h='<table><thead><tr><th>クエリ</th><th>院</th><th class="num">順位</th><th class="num">表示</th><th class="num">クリック</th><th class="num">CTR%</th></tr></thead><tbody>';
+  rows.forEach(r=>{h+=`<tr><td>${esc(r.query)}</td><td><span class="pill">${esc(r.clinic||'-')}</span></td><td class="num">${fmt(r.pos)}</td><td class="num">${r.imp}</td><td class="num">${r.clk}</td><td class="num">${fmt(r.ctr)}</td></tr>`;});
   if(!rows.length) h+='<tr><td colspan="6" class="muted">該当なし</td></tr>';
   h+='</tbody></table>';
   document.getElementById('moverTable').innerHTML=h;
 }
-document.getElementById('tabs').addEventListener('click',e=>{const t=e.target.closest('.tab');if(t)renderMovers(t.dataset.k);});
 
 /* ===== クエリ一覧＆検索 ===== */
 /* ===== 徳島実測ヒートマップ（設計図 #12-4・#13-1⑥）===== */
@@ -348,12 +327,24 @@ document.getElementById('qlist').addEventListener('click',e=>{
   drawQuery(SERIES.queries[+it.dataset.i]);
 });
 
+/* ===== 基準の月と途中の月（2026-12-11）=====
+   series.json の base_month＝月末まで数字が揃った最後の月。partial_months＝月の途中までしか無い月。
+   途中の月は、数日分の数字を1か月分のように見せないため、折れ線につながず白抜きの点で描き、KPI にも使わない。
+   古い series.json（この2つのキーが無い）でも動くよう、無ければ今までどおり全部の月を確定として扱う。 */
+function partialMap(){const o={};(SERIES.partial_months||[]).forEach(p=>{o[p.month]=p.end;});return o;}
+function baseMonth(){return SERIES.base_month||SERIES.months[SERIES.months.length-1];}
+function partialNote(){
+  const p=(SERIES.partial_months||[]).filter(x=>x.month>baseMonth());
+  return p.length? `（${p.map(x=>x.month+' は '+x.end.slice(5)+' までの途中').join('・')}＝比較に使わない）`:'';
+}
+
 /* ===== クエリ詳細（SVG折れ線・順位は1が上） ===== */
 function drawQuery(x){
   document.getElementById('qtitle').innerHTML=`<b style="font-size:15px;color:var(--ink)">${esc(x.query)}</b> <span class="pill">${esc(x.clinic||'-')}</span>`;
   const months=SERIES.months, pos=x.pos, imp=x.imp, clk=x.clk;
-  // 最新の非nullを拾う
-  let li=-1; for(let i=pos.length-1;i>=0;i--){if(pos[i]!=null){li=i;break;}}
+  const part=partialMap();
+  // 月末まで揃った月のうち、最新の非nullを拾う（途中の月は KPI に使わない）
+  let li=-1; for(let i=pos.length-1;i>=0;i--){if(pos[i]!=null && !(months[i] in part)){li=i;break;}}
   const kpis=document.getElementById('kpis');
   if(li>=0){
     const ctr=imp[li]? (clk[li]/imp[li]*100):0;
@@ -386,13 +377,19 @@ function drawQuery(x){
   pos.forEach((v,i)=>{
     if(v==null){started=false;return;}
     const X=xs[i],Yv=Y(Math.min(v,yMax));
+    if(months[i] in part){
+      // 途中の月＝線につながない・白抜きの点（線はここで切る）
+      started=false;
+      pts+=`<circle cx="${X}" cy="${Yv}" r="4" fill="#fff" stroke="var(--blue)" stroke-width="2" stroke-dasharray="2 2"><title>${m(months,i)}（${part[months[i]].slice(5)} までの途中）: ${fmt(v)}位 / 表示${imp[i]} / クリック${clk[i]}</title></circle>`;
+      return;
+    }
     path+=(started?'L':'M')+X+' '+Yv+' '; started=true;
     pts+=`<circle cx="${X}" cy="${Yv}" r="3" fill="var(--blue)"><title>${m(months,i)}: ${fmt(v)}位 / 表示${imp[i]} / クリック${clk[i]}</title></circle>`;
   });
   document.getElementById('chart').innerHTML=
     `<svg viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="xMidYMid meet">
        ${g}<path d="${path}" fill="none" stroke="var(--blue)" stroke-width="2"/>${pts}
-     </svg><div class="muted">縦軸＝平均掲載順位（上が上位）。点に乗せると各月の数値。線の途切れ＝その月は表示実績なし。</div>`;
+     </svg><div class="muted">縦軸＝平均掲載順位（上が上位）。点に乗せると各月の数値。線の途切れ＝その月は表示実績なし。白抜きの点＝月の途中までの数字（線につながない）。</div>`;
 }
 function m(arr,i){return arr[i];}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
