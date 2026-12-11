@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>検索とAIの5つの数字｜たまき青空グループ</title>
+<title>検索とAIの数字｜たまき青空グループ</title>
 <!--
   2026-12-12 作り替え＝「5つの数字の1枚」（計画＝SEO調査/検討経緯/20261211_SEOとAIOの一本化と可視化_作る前の点検.md 段D）
   上から：札5つ → 24か月の折れ線（施策の月に縦線）→ 診療科の表 → 次に直すページ3つ → 補助（たたむ）
@@ -48,7 +48,7 @@
   /* ===== 折れ線 ===== */
   .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
   .tabs button{font:inherit;font-size:16px;padding:10px 16px;min-height:48px;border-radius:999px;border:2px solid var(--blue);
-               background:#fff;color:var(--blue);cursor:pointer;font-weight:700}
+               background:#fff;color:var(--blue);font-weight:700}
   .tabs button.on{background:var(--blue);color:#fff}
   #chart svg text{font-family:inherit}
   .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:16px;margin-top:6px}
@@ -115,13 +115,13 @@
 </head>
 <body>
 <header>
-  <h1>検索とAIの5つの数字 — たまき青空グループ</h1>
+  <h1>検索とAIの数字 — たまき青空グループ</h1>
   <div class="meta" id="meta">読み込み中…</div>
 </header>
 <div class="wrap">
 
   <section>
-    <h2>今月の5つの数字</h2>
+    <h2>今月の数字</h2>
     <p class="lead" id="cardsLead"></p>
     <div class="cards" id="cards"></div>
   </section>
@@ -155,7 +155,7 @@
       <p class="mklegend" id="localMk"></p>
       <div id="localHeatmap"></div>
       <p class="muted">升の色＝<b style="color:var(--blue)">濃い青 1〜3位</b>・<b style="color:#5c95c9">薄い青 4〜10位</b>・灰＝10位以内に無い。
-        語を押すと、下の「語ごとの推移」に同じ語が出ます。2026-09-06 から測っています。</p>
+        2026-09-06 から測っています。</p>
       <div id="rivalsBox" style="display:none;margin-top:16px">
         <h3 style="font-size:18px;margin:0 0 6px">徳島の検索結果によく出るサイト（測った日ごと）</h3>
         <div id="rivalsChart"></div>
@@ -164,23 +164,6 @@
     </div>
   </details>
 
-  <details id="queryBox">
-    <summary>語ごとの推移（Search Console・2年）</summary>
-    <div class="inner">
-      <div class="explorer">
-        <div>
-          <input type="search" id="search" placeholder="語を探す（例：肥満外来）">
-          <div class="qlist" id="qlist"></div>
-        </div>
-        <div>
-          <div id="qtitle" class="muted">左の語を選んでください</div>
-          <div class="kpis" id="kpis"></div>
-          <div id="qchart"></div>
-          <div class="muted" id="qfoot"></div>
-        </div>
-      </div>
-    </div>
-  </details>
 </div>
 
 <script>
@@ -225,10 +208,9 @@ async function load(){
     renderCards(); renderTabs(); renderChart(); renderDepts(); renderNext();
     window.addEventListener('resize', ()=>{ clearTimeout(window._rt); window._rt=setTimeout(renderChart,150); });
   }else{
-    document.getElementById('meta').textContent='5つの数字（kpi.json）がまだありません＝補助の表だけ出しています';
+    document.getElementById('meta').textContent='今月の数字がまだ作られていません＝徳島での順位の表だけ出しています';
   }
   if(LOCAL && LOCAL.dates && LOCAL.dates.length){ renderLocal(); renderRivals(); }
-  if(SERIES) renderList('');
 }
 
 /* ===== 札5つ ===== */
@@ -241,16 +223,14 @@ function cmpLine(label, pctv, prevVal){
 function renderCards(){
   const c = KPI.cards, b = KPI.base_month;
   document.getElementById('cardsLead').textContent =
-    `${b} の1か月分。①②は検索の語が分かる分の合計（件数の少ない語は Google が伏せるため、サイト全体より小さい）。`;
+    `${b} の1か月分。病院の名前で検索した分は数えていません（当院が上に出るのが当たり前で、ホームページの良し悪しが分からないため）。`;
   const cards = [
-    {no:'①', label:'指名なしの検索からのクリック', d:c.nonbrand_clicks, unit:'回',
-     note:'病院の名前を入れずに探した人が来た数'},
-    {no:'②', label:'名前で探された回数', d:c.brand_impressions, unit:'回',
-     note:'「たまき青空」などの検索で表示された数'},
-    {no:'③', label:'AI の答えからのクリック', d:c.ai_clicks, unit:'回',
+    {no:'①', label:'病院の名前を入れずに探して来た人', d:c.nonbrand_clicks, unit:'回',
+     note:'診療科・症状・地域の言葉で検索して、ホームページを開いた回数'},
+    {no:'②', label:'AI の答えから来た人', d:c.ai_clicks, unit:'回',
      note:'Google の AI による概要・AI モードから来た数'},
-    {no:'④', label:'AI の答えで名前が挙がった割合', d:c.ai_answers, unit:'%', ai:true},
-    {no:'⑤', label:'電話のタップ・予約', d:c.calls, unit:''},
+    {no:'③', label:'AI の答えで名前が挙がった割合', d:c.ai_answers, unit:'%', ai:true},
+    {no:'④', label:'電話のタップ・予約', d:c.calls, unit:''},
   ];
   document.getElementById('cards').innerHTML = cards.map(k=>{
     const d = k.d||{};
@@ -263,7 +243,7 @@ function renderCards(){
       return `<div class="kcard off"><div class="no">${k.no}</div><div class="label">${k.label}</div>
         <div class="val">${esc(d.status||'—')}</div><div class="cmp muted">${esc(d.note||'')}</div></div>`;
     }
-    const extra = k.no==='③'
+    const extra = k.d===c.ai_clicks
       ? `<div class="muted">表示 ${n0(d.impressions)} 回・${esc(d.data_from)} から測定</div>${cmpLine('前の月', d.vs_prev_pct, d.prev)}`
       : `${cmpLine('前の月', d.vs_prev_pct, d.prev)}${cmpLine('前の年の同じ月', d.vs_yoy_pct, d.yoy)}`;
     return `<div class="kcard"><div class="no">${k.no}</div><div class="label">${k.label}</div>
@@ -274,9 +254,8 @@ function renderCards(){
 
 /* ===== 折れ線（合計・国府・藍住）===== */
 const METRICS = {
-  nonbrand_clicks:{label:'① 指名なしのクリック'},
-  brand_impressions:{label:'② 名前で探された回数'},
-  ai_clicks:{label:'③ AI からのクリック'},
+  nonbrand_clicks:{label:'① 病院の名前を入れずに探して来た人'},
+  ai_clicks:{label:'② AI の答えから来た人'},
 };
 function renderTabs(){
   document.getElementById('tabs').innerHTML = Object.entries(METRICS).map(([k,v])=>
@@ -316,7 +295,7 @@ function renderChart(){
     lines = `<path d="${path}" fill="none" stroke="${LINE_COLOR[ln]}" stroke-width="${ln==='合計'?3:2}"/>` + lines;
   });
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block;max-width:100%">${g}${lines}</svg>`;
-  const note = METRIC==='ai_clicks' ? '<span class="muted">③は 2026-05-18 から（最初の月は途中なので線に入れていません）。国府・藍住は、その院のページに来た分。</span>' : '';
+  const note = METRIC==='ai_clicks' ? '<span class="muted">②は 2026-05-18 から（最初の月は途中なので線に入れていません）。国府・藍住は、その院のページに来た分。</span>' : '';
   document.getElementById('legend').innerHTML =
     ['合計','国府','藍住'].map(l=>`<span><i style="background:${LINE_COLOR[l]}"></i>${l}</span>`).join('') +
     (actMonths.length ? '<span class="act"><i></i>ホームページを直した月</span>' : '') + note;
@@ -377,7 +356,7 @@ function renderLocal(){
   h += '</tr></thead><tbody>';
   LOCAL.queries.forEach(q=>{
     const n=q.rank.length;
-    h += `<tr><th class="qh" data-q="${esc(q.query)}" title="押すと語ごとの推移へ">${esc(q.query)}</th>`+
+    h += `<tr><th class="qh" data-q="${esc(q.query)}">${esc(q.query)}</th>`+
          `<td style="text-align:center">${n>1? rankMark(q.rank[n-2], q.rank[n-1]) : ''}</td>`;
     q.rank.forEach(r=>{ h += `<td class="cell ${cls(r)}">${r==null?'外':r}</td>`; });
     h += '</tr>';
@@ -385,7 +364,6 @@ function renderLocal(){
   h += '</tbody></table></div>';
   const box = document.getElementById('localHeatmap');
   box.innerHTML = h;
-  box.onclick = e=>{ const th=e.target.closest('th.qh'); if(th && th.dataset.q) jumpToQuery(th.dataset.q); };
 }
 function renderRivals(){
   const rbd = LOCAL.rivals_by_date||[]; if(!rbd.length) return;
@@ -407,51 +385,6 @@ function renderRivals(){
   document.getElementById('rivalsLegend').innerHTML=series.map((s,k)=>`<span><i style="background:${COLORS[k]}"></i>${esc(s.host)}</span>`).join('');
 }
 
-/* ===== 語ごとの推移（補助）===== */
-function renderList(q){
-  const ql=q.trim().toLowerCase();
-  const items=SERIES.queries.filter(x=>!ql||x.query.toLowerCase().includes(ql)).slice(0,300);
-  document.getElementById('qlist').innerHTML = items.length ? items.map(x=>
-    `<div class="qitem" data-i="${SERIES.queries.indexOf(x)}"><span>${esc(x.query)}</span><small>${esc(x.clinic||'')}</small></div>`).join('')
-    : '<div class="qitem muted">該当なし</div>';
-}
-document.getElementById('search').addEventListener('input',e=>renderList(e.target.value));
-document.getElementById('qlist').addEventListener('click',e=>{
-  const it=e.target.closest('.qitem'); if(!it||it.dataset.i==null) return;
-  document.querySelectorAll('.qitem').forEach(n=>n.classList.remove('on')); it.classList.add('on');
-  drawQuery(SERIES.queries[+it.dataset.i]);
-});
-function jumpToQuery(query){
-  document.getElementById('queryBox').open = true;
-  document.getElementById('search').value=query; renderList(query);
-  const x = SERIES && SERIES.queries.find(v=>v.query===query);
-  if(x) drawQuery(x);
-  else document.getElementById('qtitle').innerHTML=`<b>${esc(query)}</b> <span class="muted">（Search Console にまだ表示の記録がありません）</span>`;
-  document.getElementById('qtitle').scrollIntoView({behavior:'smooth',block:'center'});
-}
-function drawQuery(x){
-  const months=SERIES.months, part={}; (SERIES.partial_months||[]).forEach(p=>part[p.month]=p.end);
-  document.getElementById('qtitle').innerHTML=`<b style="font-size:19px;color:var(--ink)">${esc(x.query)}</b> <span class="pill">${esc(x.clinic||'-')}</span>`;
-  const ok = i => x.pos[i]!=null && !(months[i] in part);
-  let li=-1; for(let i=months.length-1;i>=0;i--) if(ok(i)){li=i;break;}
-  let pi=-1; for(let i=li-1;i>=0;i--) if(ok(i)){pi=i;break;}
-  document.getElementById('kpis').innerHTML = li<0 ? '' :
-    `<div class="kpi"><b>${fmt(x.pos[li])}位</b>${pi>=0? rankMark(x.pos[pi],x.pos[li]):''}<span>${months[li]}${pi>=0?'（'+months[pi]+' と比べて）':''}</span></div>
-     <div class="kpi"><b>${n0(x.imp[li])}</b><span>表示</span></div><div class="kpi"><b>${n0(x.clk[li])}</b><span>クリック</span></div>`;
-  document.getElementById('qfoot').innerHTML = x.page? `着地のページ: <a href="${esc(x.page)}" target="_blank" rel="noopener">${esc(x.page)}</a>`:'';
-  const W=720,H=300,padL=44,padR=12,padT=16,padB=40;
-  const xs=months.map((m,i)=>padL+(W-padL-padR)*(months.length<2?.5:i/(months.length-1)));
-  const obs=x.pos.filter(v=>v!=null); const yMax=Math.min(50,Math.max(10,Math.ceil(Math.max(...obs,10))));
-  const Y=v=>padT+(H-padT-padB)*((v-1)/(yMax-1));
-  let g=''; [1,5,10,20,30,40,50].filter(t=>t<=yMax).forEach(t=>{ g+=`<line x1="${padL}" y1="${Y(t)}" x2="${W-padR}" y2="${Y(t)}" stroke="${C.line}"/><text x="${padL-6}" y="${Y(t)+5}" text-anchor="end" font-size="16" fill="${C.sub}">${t}</text>`; });
-  months.forEach((m,i)=>{ if(i%4===0) g+=`<text x="${xs[i]}" y="${H-12}" text-anchor="middle" font-size="16" fill="${C.sub}">${m.slice(2)}</text>`; });
-  let path='',pts='',open=false;
-  x.pos.forEach((v,i)=>{ if(v==null){open=false;return;} const X0=xs[i],Yv=Y(Math.min(v,yMax));
-    if(months[i] in part){ open=false; pts+=`<circle cx="${X0}" cy="${Yv}" r="5" fill="#fff" stroke="${C.blue}" stroke-width="2"/>`; return; }
-    path+=(open?'L':'M')+X0+' '+Yv+' '; open=true; pts+=`<circle cx="${X0}" cy="${Yv}" r="3" fill="${C.blue}"><title>${months[i]}: ${fmt(v)}位</title></circle>`; });
-  document.getElementById('qchart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%">${g}<path d="${path}" fill="none" stroke="${C.blue}" stroke-width="2"/>${pts}</svg>
-    <div class="muted">縦軸＝平均掲載順位（上が1位）。白抜きの点＝月の途中の数字（線につながない）。</div>`;
-}
 load();
 </script>
 </body>
